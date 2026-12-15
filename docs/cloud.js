@@ -16,7 +16,8 @@ function createCloud(config) {
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error('Supabase HTTP ' + response.status);
-    if (response.status !== 204) return response.json();
+    const content = await response.text();
+    return content ? JSON.parse(content) : undefined;
   }
 
   async function token() {
