@@ -79,8 +79,9 @@ values ('current', $school$
               "name": "수행-발표",
               "ratio": 20,
               "max": 100,
-              "step": 0.5,
-              "previousMax": 10
+              "step": 1,
+              "previousMax": 10,
+              "previousStep": 0.5
             }
           ]
         },

@@ -291,7 +291,8 @@ function subjectProgress(grade, subject) {
   if (legacy) {
     subject.items.forEach((item, index) => {
       const entry = legacy.scores[index];
-      if (!entry || !validScore(entry.value, { ...item, max: item.previousMax ?? item.max })) return;
+      const oldScale = { max: item.previousMax ?? item.max, step: item.previousStep ?? item.step };
+      if (!entry || !validScore(entry.value, oldScale)) return;
       const value = item.previousMax
         ? format(multiply(divide(decimal(entry.value), decimal(item.previousMax)), decimal(item.max)))
         : entry.value;
@@ -337,7 +338,7 @@ function detail(grade, subjectIndex) {
             <label><input type="radio" name="score-mode-${index}" value="actual"><span>실제</span></label>
             <label><input type="radio" name="score-mode-${index}" value="estimate"><span>예상</span></label>
           </div>
-          <small id="error-${index}" class="error" role="status">${invalidEntries.has(index) ? '저장된 점수가 입력 범위를 벗어나 다시 입력해 주세요.' : ''}</small>
+          <small id="error-${index}" class="error" role="status">${invalidEntries.has(index) ? '저장된 점수가 현재 입력 기준에 맞지 않아요. 다시 입력해 주세요.' : ''}</small>
         </div>`).join('')}</div>
     </section>
     <section class="block detail-section" aria-labelledby="result-title">

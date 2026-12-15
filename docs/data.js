@@ -13,7 +13,7 @@ const SCHOOL = {
             { name: '중간고사', ratio: 30, max: 100, step: 0.1 },
             { name: '기말고사', ratio: 30, max: 100, step: 0.1, isFinal: true },
             { name: '수행-보고서', ratio: 20, max: 100, step: 1, previousMax: 50 },
-            { name: '수행-발표', ratio: 20, max: 100, step: 0.5, previousMax: 10 },
+            { name: '수행-발표', ratio: 20, max: 100, step: 1, previousMax: 10, previousStep: 0.5 },
           ],
         },
         {
