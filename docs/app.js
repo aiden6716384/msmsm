@@ -274,7 +274,7 @@ function subjectProgress(grade, subject) {
   if (legacy) {
     subject.items.forEach((item, index) => {
       const entry = legacy.scores[index];
-      if (!entry) return;
+      if (!entry || !validScore(entry.value, { ...item, max: item.previousMax ?? item.max })) return;
       const value = item.previousMax
         ? format(multiply(divide(decimal(entry.value), decimal(item.previousMax)), decimal(item.max)))
         : entry.value;
@@ -288,6 +288,13 @@ function subjectProgress(grade, subject) {
 function detail(grade, subjectIndex) {
   const subject = grade.subjects[subjectIndex];
   const { scores: entries, goal } = subjectProgress(grade, subject);
+  const invalidEntries = new Set();
+  subject.items.forEach((item, index) => {
+    if (entries[index] && !validScore(entries[index].value, item)) {
+      delete entries[index];
+      invalidEntries.add(index);
+    }
+  });
   const cuts = thresholds(grade, subject);
   goal.mode ||= cuts ? 'level' : 'raw';
   goal.level ||= 'A';
@@ -297,28 +304,31 @@ function detail(grade, subjectIndex) {
       ${back('내 과목')}
       <h1 tabindex="-1">${subjectLabel(subject)}</h1>
       <p>${subject.levels}단계 · ${subject.cutType === 'fixed' ? '고정분할' : '추정분할'}</p>`, `
-    <section class="block">
-      <h2>점수 입력</h2>
+    <section class="block detail-section" aria-labelledby="input-title">
+      <h2 id="input-title">성적 입력</h2>
+      <p class="section-note" id="score-help">예상한 점수라면 ‘예상’을 선택하세요. 빈칸은 만점으로 가정해요.</p>
       <div class="scores">${subject.items.map((item, index) => `
         <div class="score-row" data-index="${index}">
-          <div><label for="score-${index}">${escape(item.name)}</label>
+          <div class="score-title"><label for="score-${index}">${escape(item.name)}</label>
           <small>반영 ${item.ratio}% · ${item.step}점 단위${item.isFinal ? ' · 역산 대상' : ''}</small></div>
           <div class="score-control">
             <input id="score-${index}" type="number" inputmode="decimal" min="0" max="${item.max}" step="${item.step}"
               value="${escape(entries[index]?.value ?? '')}" placeholder="${item.max}" aria-describedby="error-${index} score-help">
             <span class="max">/ ${item.max}</span>
-            <button type="button" class="mode" aria-label="${escape(item.name)} 점수 유형"></button>
           </div>
-          <small id="error-${index}" class="error" role="status"></small>
+          <div class="score-mode" role="group" aria-label="${escape(item.name)} 점수 유형">
+            <label><input type="radio" name="score-mode-${index}" value="actual"><span>실제</span></label>
+            <label><input type="radio" name="score-mode-${index}" value="estimate"><span>예상</span></label>
+          </div>
+          <small id="error-${index}" class="error" role="status">${invalidEntries.has(index) ? '저장된 점수가 입력 범위를 벗어나 다시 입력해 주세요.' : ''}</small>
         </div>`).join('')}</div>
-      <p class="hint" id="score-help">빈칸은 만점으로 가정해요. 입력한 점수는 ‘실제’를 눌러 예상 점수로 바꿀 수 있어요.</p>
     </section>
-    <section class="block">
-      <h2>결과</h2>
+    <section class="block detail-section" aria-labelledby="result-title">
+      <h2 id="result-title">결과</h2>
       <div id="result" class="result" aria-live="polite"></div>
     </section>
-    <section class="block" id="goal">
-      <h2>목표</h2>
+    <section class="block detail-section" id="goal" aria-labelledby="goal-title">
+      <h2 id="goal-title">목표</h2>
       <div class="segments">
         <label><input type="radio" name="goal-mode" value="level" ${!cuts ? 'disabled' : ''}><span>성취도</span></label>
         <label><input type="radio" name="goal-mode" value="raw"><span>원점수</span></label>
@@ -329,7 +339,10 @@ function detail(grade, subjectIndex) {
       <label class="goal-field" id="raw-field">목표 원점수
         <input id="target-raw" type="number" inputmode="decimal" min="0" max="100" step="any" aria-describedby="goal-result">
       </label>
-      <div id="goal-result" class="goal-result" aria-live="polite"></div>
+      <div class="goal-summary">
+        <h3>목표까지 필요한 점수</h3>
+        <div id="goal-result" class="goal-result" aria-live="polite"></div>
+      </div>
       ${!cuts ? '<p class="hint">성취도 목표는 기준선 공지 후 선택할 수 있어요.</p>' : ''}
     </section>`);
 
@@ -337,15 +350,17 @@ function detail(grade, subjectIndex) {
   app.querySelectorAll('.score-row').forEach(row => {
     const index = Number(row.dataset.index);
     const item = subject.items[index];
-    const input = row.querySelector('input');
-    const mode = row.querySelector('.mode');
+    const input = row.querySelector('input[type=number]');
+    const mode = row.querySelector('.score-mode');
+    const modeOptions = mode.querySelectorAll('input');
     const error = row.querySelector('.error');
 
     function reflect() {
       const entry = entries[index];
-      mode.textContent = entry?.mode === 'actual' ? '실제' : entry ? '예상' : '가정';
-      mode.disabled = !entry;
-      mode.setAttribute('aria-pressed', String(entry?.mode === 'estimate'));
+      modeOptions.forEach(option => {
+        option.disabled = !entry;
+        option.checked = option.value === entry?.mode;
+      });
       row.classList.toggle('assumed', entry?.mode !== 'actual');
     }
 
@@ -366,8 +381,8 @@ function detail(grade, subjectIndex) {
       input.removeAttribute('aria-invalid');
       error.textContent = '';
     });
-    mode.addEventListener('click', () => {
-      entries[index].mode = entries[index].mode === 'actual' ? 'estimate' : 'actual';
+    mode.addEventListener('change', event => {
+      entries[index].mode = event.target.value;
       reflect();
       save();
       refresh();
@@ -409,7 +424,7 @@ function detail(grade, subjectIndex) {
     result.innerHTML = `
       <dl>
         <div><dt>${assumed ? '합산 원점수' : '최종 합산 원점수'}</dt><dd class="total">${format(score, school.rounding.digits ?? 1)}<span>점</span></dd></div>
-        <div><dt>성취도</dt><dd>${rating}</dd></div>
+        <div><dt>성취도</dt><dd class="achievement ${/^[A-E]$/.test(rating) ? 'achievement-letter' : ''}">${rating}</dd></div>
       </dl>
       ${assumed || school.rounding.digits === null ? `<div class="badges">
         ${assumed ? '<span>가정 포함</span>' : ''}
