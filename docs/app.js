@@ -178,11 +178,6 @@ const screen = content => '<section class="panel">' + content +
   (syncFailed ? '' : ' hidden') + '>온라인 저장소에 연결할 수 없어요. 연결이 돌아오면 다시 저장해요.</p></section>';
 const arrow = '<span aria-hidden="true" class="arrow">›</span>';
 const back = (label) => '<button class="back" type="button" id="back"><span aria-hidden="true">‹</span> ' + label + '</button>';
-const stages = (current) => '<ol class="steps">' +
-  ['학년 선택', '과목 선택'].map((label, index) =>
-    '<li' + (current === index ? ' aria-current="step"' : '') +
-    '><span>' + (index + 1) + '</span>' + label + '</li>').join('') + '</ol>';
-
 function go(markup) {
   app.innerHTML = screen(markup);
   window.scrollTo(0, 0);
@@ -195,7 +190,6 @@ function setup() {
   go(`
     <div class="intro">
       ${state.profile ? back('내 과목') : ''}
-      ${stages(0)}
       <h1 tabindex="-1">${state.profile ? '학년과 과목 설정' : '처음 설정'}</h1>
       <p>학년과 듣는 과목을 선택해 주세요.</p>
     </div>
@@ -219,7 +213,6 @@ function setup() {
       `<label class="choice"><input type="checkbox" value="${index}" ${selected.has(index) ? 'checked' : ''}><span>${escape(subject.name)}</span></label>`).join('')
       : '<p class="empty">이 학년에 등록된 과목이 아직 없어요.</p>';
     start.disabled = !subjects.length || !selected.size;
-    app.querySelector('.steps').outerHTML = stages(subjects.length ? 1 : 0);
   }
 
   grades.addEventListener('change', event => {
