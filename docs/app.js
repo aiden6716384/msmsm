@@ -177,7 +177,27 @@ const screen = (heading, content) => `
   <section class="panel">
     <header class="intro">
       <div class="intro-content">${heading}</div>
-      <img class="intro-photo" src="images/study-desk.webp" width="1024" height="640" alt="">
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-scene">
+          <div class="art-chart">
+            <div class="art-chart-header"><i></i><i></i><span></span></div>
+            <div class="art-plot">
+              <i></i><i></i><i></i><i></i>
+            </div>
+            <div class="art-axis"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="art-calculator">
+            <div class="art-brand"><i></i><i></i><i></i></div>
+            <div class="art-display">90.0</div>
+            <div class="art-keys">
+              <span>7</span><span>8</span><span>9</span><span>÷</span>
+              <span>4</span><span>5</span><span>6</span><span>×</span>
+              <span>1</span><span>2</span><span>3</span><span>−</span>
+              <span>0</span><span>.</span><span>=</span><span>+</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </header>
     <div class="panel-content">${content}` +
   '<p class="storage-error" id="storage-status" role="status"' +
