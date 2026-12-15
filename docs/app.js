@@ -171,15 +171,26 @@ const escape = value => String(value).replace(/[&<>"']/g,
 
 const letters = 'ABCDE';
 const gradeData = number => school.grades.find(grade => grade.grade === number);
-const screen = content => '<section class="panel">' + content +
+// Keep the stored subject names as keys for existing grade records.
+const subjectLabel = subject => escape(subject.name.replace(/^예시\s*[-–—]\s*/, ''));
+const screen = (heading, content) => `
+  <section class="panel">
+    <header class="intro">
+      <div class="intro-content">${heading}</div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-chart"><i></i><i></i><i></i><i></i></div>
+        <div class="hero-calculator"><i></i></div>
+      </div>
+    </header>
+    <div class="panel-content">${content}` +
   '<p class="storage-error" id="storage-status" role="status"' +
   (storageFailed ? '' : ' hidden') + '>브라우저 저장 공간을 사용할 수 없어요. 새로고침하면 변경 사항이 사라질 수 있어요.</p>' +
   '<p class="storage-error" id="sync-status" role="status"' +
-  (syncFailed ? '' : ' hidden') + '>온라인 저장소에 연결할 수 없어요. 연결이 돌아오면 다시 저장해요.</p></section>';
+  (syncFailed ? '' : ' hidden') + '>온라인 저장소에 연결할 수 없어요. 연결이 돌아오면 다시 저장해요.</p></div></section>';
 const arrow = '<span aria-hidden="true" class="arrow">›</span>';
 const back = (label) => '<button class="back" type="button" id="back"><span aria-hidden="true">‹</span> ' + label + '</button>';
-function go(markup) {
-  app.innerHTML = screen(markup);
+function go(heading, content) {
+  app.innerHTML = screen(heading, content);
   window.scrollTo(0, 0);
   app.querySelector('h1')?.focus({ preventScroll: true });
 }
@@ -188,11 +199,9 @@ function setup() {
   let gradeNumber = state.profile?.grade || 1;
   const draft = new Map([[gradeNumber, new Set(state.profile?.selected || [])]]);
   go(`
-    <div class="intro">
       ${state.profile ? back('내 과목') : ''}
       <h1 tabindex="-1">${state.profile ? '학년과 과목 설정' : '처음 설정'}</h1>
-      <p>학년과 듣는 과목을 선택해 주세요.</p>
-    </div>
+      <p>학년과 듣는 과목을 선택해 주세요.</p>`, `
     <form id="setup">
       <fieldset class="block"><legend>학년 선택</legend><div class="segments" id="grades"></div></fieldset>
       <fieldset class="block subject-block"><legend>듣는 과목</legend><div id="choices"></div></fieldset>
@@ -210,7 +219,7 @@ function setup() {
     const subjects = gradeData(gradeNumber).subjects;
     const selected = draft.get(gradeNumber);
     choices.innerHTML = subjects.length ? subjects.map((subject, index) =>
-      `<label class="choice"><input type="checkbox" value="${index}" ${selected.has(index) ? 'checked' : ''}><span>${escape(subject.name)}</span></label>`).join('')
+      `<label class="choice"><input type="checkbox" value="${index}" ${selected.has(index) ? 'checked' : ''}><span>${subjectLabel(subject)}</span></label>`).join('')
       : '<p class="empty">이 학년에 등록된 과목이 아직 없어요.</p>';
     start.disabled = !subjects.length || !selected.size;
   }
@@ -241,11 +250,9 @@ function list() {
   const grade = gradeData(state.profile.grade);
   const selected = state.profile.selected.filter(index => grade.subjects[index]);
   go(`
-    <div class="intro list-heading">
       <div><h1 tabindex="-1">내 과목</h1><p>${grade.grade}학년 · ${selected.length}과목</p></div>
-      <button class="secondary" id="settings">설정</button>
-    </div>
-    <div class="subject-list">${selected.map(index => `<button type="button" data-subject="${index}">${escape(grade.subjects[index].name)}${arrow}</button>`).join('') ||
+      <button class="secondary" id="settings">설정</button>`, `
+    <div class="subject-list">${selected.map(index => `<button type="button" data-subject="${index}">${subjectLabel(grade.subjects[index])}${arrow}</button>`).join('') ||
       '<p class="empty">설정에서 과목을 선택해 주세요.</p>'}</div>`);
   app.querySelector('#settings').addEventListener('click', setup);
   app.querySelectorAll('[data-subject]').forEach(button =>
@@ -287,11 +294,9 @@ function detail(grade, subjectIndex) {
   goal.raw ??= '85';
 
   go(`
-    <div class="intro">
       ${back('내 과목')}
-      <h1 tabindex="-1">${escape(subject.name)}</h1>
-      <p>${subject.levels}단계 · ${subject.cutType === 'fixed' ? '고정분할' : '추정분할'}</p>
-    </div>
+      <h1 tabindex="-1">${subjectLabel(subject)}</h1>
+      <p>${subject.levels}단계 · ${subject.cutType === 'fixed' ? '고정분할' : '추정분할'}</p>`, `
     <section class="block">
       <h2>점수 입력</h2>
       <div class="scores">${subject.items.map((item, index) => `
@@ -486,7 +491,6 @@ async function start() {
   }
 
   document.querySelector('#term').textContent = school.term;
-  document.querySelector('#sample').hidden = !school.sample;
   if (state.profile) list();
   else setup();
 }
