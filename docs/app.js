@@ -264,11 +264,30 @@ function validScore(value, item) {
   return score && atLeast(decimal(item.max), score) && divide(score, decimal(item.step))[1] === 1n;
 }
 
+function subjectProgress(grade, subject) {
+  const legacyKey = grade.grade + ':' + subject.name;
+  const key = subject.scoreVersion ? legacyKey + ':v' + subject.scoreVersion : legacyKey;
+  if (state.subjects[key]) return state.subjects[key];
+
+  const legacy = subject.scoreVersion && state.subjects[legacyKey];
+  const progress = { scores: {}, goal: { ...legacy?.goal } };
+  if (legacy) {
+    subject.items.forEach((item, index) => {
+      const entry = legacy.scores[index];
+      if (!entry) return;
+      const value = item.previousMax
+        ? format(multiply(divide(decimal(entry.value), decimal(item.previousMax)), decimal(item.max)))
+        : entry.value;
+      progress.scores[index] = { ...entry, value };
+    });
+  }
+  state.subjects[key] = progress;
+  return progress;
+}
+
 function detail(grade, subjectIndex) {
   const subject = grade.subjects[subjectIndex];
-  const key = grade.grade + ':' + subject.name;
-  const entries = (state.subjects[key] ||= { scores: {}, goal: {} }).scores;
-  const goal = state.subjects[key].goal;
+  const { scores: entries, goal } = subjectProgress(grade, subject);
   const cuts = thresholds(grade, subject);
   goal.mode ||= cuts ? 'level' : 'raw';
   goal.level ||= 'A';

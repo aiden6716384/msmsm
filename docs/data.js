@@ -8,12 +8,12 @@ const SCHOOL = {
       minLevel40: true,
       subjects: [
         {
-          name: '예시-고정5단계', levels: 5, cutType: 'fixed', cuts: null,
+          name: '예시-고정5단계', levels: 5, cutType: 'fixed', cuts: null, scoreVersion: 2,
           items: [
             { name: '중간고사', ratio: 30, max: 100, step: 0.1 },
             { name: '기말고사', ratio: 30, max: 100, step: 0.1, isFinal: true },
-            { name: '수행-보고서', ratio: 25, max: 50, step: 1 },
-            { name: '수행-발표', ratio: 15, max: 10, step: 0.5 },
+            { name: '수행-보고서', ratio: 20, max: 100, step: 1, previousMax: 50 },
+            { name: '수행-발표', ratio: 20, max: 100, step: 0.5, previousMax: 10 },
           ],
         },
         {
